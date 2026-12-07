@@ -246,7 +246,7 @@ while read vhost; do
         if /usr/bin/test -z "$DRYRUN"; then
             /usr/sbin/service $MODE restart
             /usr/bin/sleep 3
-            $RENEW_COMMAND
+            eval $RENEW_COMMAND
         else
             /usr/bin/echo 'dryrun: skipping certbot execution'
         fi

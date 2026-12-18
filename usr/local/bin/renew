@@ -12,8 +12,9 @@ PERIOD=2160000
 SILENT=
 SUFFIX=
 VERBOSE=
+WEB_ROOT=/var/www/html
 
-while getopts "ac:de:fno:p:rsvx:" opt; do
+while getopts "ac:de:fno:p:rsvw:x:" opt; do
     case $opt in
         a )
             MODE=apache2
@@ -49,6 +50,9 @@ while getopts "ac:de:fno:p:rsvx:" opt; do
             ;;
         v )
             VERBOSE=1
+            ;;
+        w )
+            WEB_ROOT="$OPTARG"
             ;;
         x )
             SUFFIX="$OPTARG"
@@ -212,7 +216,7 @@ while read vhost; do
                 /usr/bin/echo "<VirtualHost *:80>
     ServerName $main
     ServerAlias ${alts[@]}
-    DocumentRoot /var/www/certbot
+    DocumentRoot ${WEB_ROOT}
     DirectoryIndex index.html
 </VirtualHost>
 "
@@ -223,7 +227,7 @@ while read vhost; do
 
     server_name ${domains[@]};
 
-    root /var/www/certbot;
+    root ${WEB_ROOT};
     index index.html;
 
     location / {
@@ -240,7 +244,7 @@ while read vhost; do
             /usr/bin/echo
         fi
 
-        RENEW_COMMAND="/snap/bin/certbot certonly$EXPAND --non-interactive --webroot --agree-tos --email '$email' $(for d in "${domains[@]}"; do /usr/bin/echo -d $d; done) -w /var/www/certbot"
+        RENEW_COMMAND="/snap/bin/certbot certonly$EXPAND --non-interactive --webroot --agree-tos --email '$email' $(for d in "${domains[@]}"; do /usr/bin/echo -d $d; done) -w '$WEB_ROOT'"
         echo $RENEW_COMMAND
 
         if /usr/bin/test -z "$DRYRUN"; then

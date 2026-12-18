@@ -51,7 +51,7 @@ server {
     ssl_certificate /etc/letsencrypt/live/www.example.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/www.example.com/privkey.pem;
 
-    root /var/www/html;
+    root /var/www/my-amazing-example-site;
     index index.html;
 
     location / {

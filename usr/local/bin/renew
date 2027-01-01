@@ -80,13 +80,13 @@ while getopts "abc:de:fkno:p:rt:u:vw:x:z:" opt; do
             SEARCH_PATH="$OPTARG"
             ;;
         \? )
-            /usr/bin/echo "Error: invalid option: $OPTARG" 1>&2
+            echo "Error: invalid option: $OPTARG" 1>&2
             INVALID=1
             ;;
     esac
 done
 
-if /usr/bin/test -n "$INVALID"; then
+if [ -n "$INVALID" ]; then
     exit 1
 fi
 
@@ -94,56 +94,56 @@ shift $((OPTIND -1))
 
 # complete / resolve arguments
 
-if /usr/bin/test -z "$CONF_ROOT"; then
+if [ -z "$CONF_ROOT" ]; then
     CONF_ROOT="$DEFAULT_CONF_ROOT"
 fi
 
-if /usr/bin/test -z "$RESTART_COMMAND"; then
-    RESTART_COMMAND="/usr/sbin/service $MODE restart"
+if [ -z "$RESTART_COMMAND" ]; then
+    RESTART_COMMAND="service $MODE restart"
 fi
 
-if /usr/bin/test -z "$SUFFIX" -a -n "$DEFAULT_SUFFIX"; then
+if [ -z "$SUFFIX" -a -n "$DEFAULT_SUFFIX" ]; then
     SUFFIX="$DEFAULT_SUFFIX"
 fi
 
 # debug dump arguments if requested
 
-if /usr/bin/test -n "$DEBUG_OPTIONS" -o "$VERBOSE" -ge 4; then
-    /usr/bin/echo Raw arguments
-    /usr/bin/echo
-    /usr/bin/echo CONF_ROOT: $CONF_ROOT
-    /usr/bin/echo DEFAULT_CONF_ROOT: $DEFAULT_CONF_ROOT
-    /usr/bin/echo DEFAULT_EMAIL: $DEFAULT_EMAIL
-    /usr/bin/echo EXPAND: $EXPAND
-    /usr/bin/echo FORCE: $FORCE
-    /usr/bin/echo FORCE_ONE: $FORCE_ONE
-    /usr/bin/echo LS_COMMAND: $LS_COMMAND
-    /usr/bin/echo MODE: $MODE
-    /usr/bin/echo OVERRIDE_VHOST_WEB_ROOT: $OVERRIDE_VHOST_WEB_ROOT
-    /usr/bin/echo PERIOD: $PERIOD
-    /usr/bin/echo RESTART_COMMAND: $RESTART_COMMAND
-    /usr/bin/echo SEARCH_PATH: $SEARCH_PATH
-    /usr/bin/echo SUFFIX: $SUFFIX
-    /usr/bin/echo VERBOSE: $VERBOSE
-    /usr/bin/echo WEB_ROOT: $WEB_ROOT
-    /usr/bin/echo
+if [ -n "$DEBUG_OPTIONS" -o "$VERBOSE" -ge 4 ]; then
+    echo Raw arguments
+    echo
+    echo CONF_ROOT: $CONF_ROOT
+    echo DEFAULT_CONF_ROOT: $DEFAULT_CONF_ROOT
+    echo DEFAULT_EMAIL: $DEFAULT_EMAIL
+    echo EXPAND: $EXPAND
+    echo FORCE: $FORCE
+    echo FORCE_ONE: $FORCE_ONE
+    echo LS_COMMAND: $LS_COMMAND
+    echo MODE: $MODE
+    echo OVERRIDE_VHOST_WEB_ROOT: $OVERRIDE_VHOST_WEB_ROOT
+    echo PERIOD: $PERIOD
+    echo RESTART_COMMAND: $RESTART_COMMAND
+    echo SEARCH_PATH: $SEARCH_PATH
+    echo SUFFIX: $SUFFIX
+    echo VERBOSE: $VERBOSE
+    echo WEB_ROOT: $WEB_ROOT
+    echo
 
-    if /usr/bin/test -n "$DEBUG_OPTIONS"; then
+    if [ -n "$DEBUG_OPTIONS" ]; then
         exit
     fi
 fi
 
 # sanity-check argument values
 
-if /usr/bin/test -n "$EXPAND" -a -z "$FORCE_ONE"; then
-    /usr/bin/echo "Error: can't expand all certificates. Please use -o with -r." 1>&2
+if [ -n "$EXPAND" -a -z "$FORCE_ONE" ]; then
+    echo "Error: can't expand all certificates. Please use -o with -r." 1>&2
 
     exit 1
 fi
 
 # create a temp just for us dir
 
-TMP="$(/usr/bin/mktemp -d)"
+TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
 
 # helper for resolving paths in the context of the group
@@ -157,49 +157,49 @@ resolve_path() {
     realpath -sm -- "$1/$2"
 }
 
-if /usr/bin/test -n "$SEARCH_PATH"; then
-    GROUPS_COMMAND="/usr/bin/find \"$SEARCH_PATH\" -maxdepth 1 -mindepth 1 -type d"
+if [ -n "$SEARCH_PATH" ]; then
+    GROUPS_COMMAND="find \"$SEARCH_PATH\" -maxdepth 1 -mindepth 1 -type d"
 else
     GROUPS_COMMAND='echo /'
 fi
 
 while read GROUP_DIR; do
-    if /usr/bin/test "$VERBOSE" -ge 3; then
+    if [ "$VERBOSE" -ge 3 ]; then
         echo "Scanning $GROUP_DIR"
     fi
 
     CONFIG_DIR="$(resolve_path "$GROUP_DIR" "$CONF_ROOT")"
 
-    if /usr/bin/test ! -d "$CONFIG_DIR"; then
-        /usr/bin/echo "    Error: config directory does not exist ["$CONFIG_DIR"], skipping" 1>&2
-        /usr/bin/echo
+    if [ ! -d "$CONFIG_DIR" ]; then
+        echo "    Error: config directory does not exist ["$CONFIG_DIR"], skipping" 1>&2
+        echo
 
         continue
     fi
 
     MISSING=
 
-    if /usr/bin/test ! -d "$CONFIG_DIR/sites-enabled"; then
-        /usr/bin/echo "    Error: sites-enabled directory does not exist ["$CONFIG_DIR/sites-enabled"], skipping" 1>&2
+    if [ ! -d "$CONFIG_DIR/sites-enabled" ]; then
+        echo "    Error: sites-enabled directory does not exist ["$CONFIG_DIR/sites-enabled"], skipping" 1>&2
 
         MISSING=1
     fi
 
-    if /usr/bin/test ! -d "$CONFIG_DIR/sites-available"; then
-        /usr/bin/echo "    Error: sites-available directory does not exist ["$CONFIG_DIR/sites-available"], skipping" 1>&2
+    if [ ! -d "$CONFIG_DIR/sites-available" ]; then
+        echo "    Error: sites-available directory does not exist ["$CONFIG_DIR/sites-available"], skipping" 1>&2
 
         MISSING=1
     fi
     
-    if /usr/bin/test -n "$MISSING"; then
-        /usr/bin/echo
+    if [ -n "$MISSING" ]; then
+        echo
         continue
     fi
 
-    LS_COMMAND="/usr/bin/find \"$CONFIG_DIR/sites-available\" -maxdepth 1 -mindepth 1 -type f -name '*$SUFFIX' -printf '%P\n'"
+    LS_COMMAND="find \"$CONFIG_DIR/sites-available\" -maxdepth 1 -mindepth 1 -type f -name '*$SUFFIX' -printf '%P\n'"
 
     while read vhost; do
-        if /usr/bin/test -n "$OVERRIDE_VHOST_WEB_ROOT"; then
+        if [ -n "$OVERRIDE_VHOST_WEB_ROOT" ]; then
             RELATIVE_VHOST_WEB_ROOT="$OVERRIDE_VHOST_WEB_ROOT"
         else
             RELATIVE_VHOST_WEB_ROOT="$WEB_ROOT"
@@ -213,27 +213,27 @@ while read GROUP_DIR; do
 
         ENABLED_DIR="$(dirname "$ENABLED_FILE")"
 
-        if /usr/bin/test "$VERBOSE" -ge 3; then
-            /usr/bin/echo "    Checking $vhost..."
-            /usr/bin/echo "        Enabled file:     $ENABLED_FILE"
-            /usr/bin/echo "        Available file:   ($ENABLED_DIR) $AVAILABLE_FILE"
-            /usr/bin/echo "        Cerbot Web Root:  $CERTBOT_WEB_ROOT"
-            /usr/bin/echo "        Vhost Web Root:   $VHOST_WEB_ROOT"
+        if [ "$VERBOSE" -ge 3 ]; then
+            echo "    Checking $vhost..."
+            echo "        Enabled file:     $ENABLED_FILE"
+            echo "        Available file:   ($ENABLED_DIR) $AVAILABLE_FILE"
+            echo "        Cerbot Web Root:  $CERTBOT_WEB_ROOT"
+            echo "        Vhost Web Root:   $VHOST_WEB_ROOT"
         fi
 
-        if /usr/bin/test -n "$FORCE_ONE" -a "$FORCE_ONE" != "$vhost"; then
-            if /usr/bin/test "$VERBOSE" -ge 3; then
-                /usr/bin/echo "        not $FORCE_ONE"
-                /usr/bin/echo
+        if [ -n "$FORCE_ONE" -a "$FORCE_ONE" != "$vhost" ]; then
+            if [ "$VERBOSE" -ge 3 ]; then
+                echo "        not $FORCE_ONE"
+                echo
             fi
 
             continue
         fi
 
-        if /usr/bin/test -z "$(cd "$ENABLED_DIR" && /usr/bin/cat "$AVAILABLE_FILE" | /usr/bin/grep '#\s*renew_conf')"; then
-            if /usr/bin/test "$VERBOSE" -ge 3; then
-                /usr/bin/echo "        not configured"
-                /usr/bin/echo
+        if [ -z "$(cd "$ENABLED_DIR" && cat "$AVAILABLE_FILE" | grep '#\s*renew_conf')" ]; then
+            if [ "$VERBOSE" -ge 3 ]; then
+                echo "        not configured"
+                echo
             fi
 
             continue
@@ -243,128 +243,128 @@ while read GROUP_DIR; do
 
         TMP_CONFIG_FILE="$TMP/$vhost.config"
 
-        (cd "$ENABLED_DIR" && /usr/bin/cat "$AVAILABLE_FILE") | /usr/bin/grep '#\s*renew_conf' | /usr/bin/sed 's/^#\s*renew_conf\s\+//' > "$TMP_CONFIG_FILE"
+        (cd "$ENABLED_DIR" && cat "$AVAILABLE_FILE") | grep '#\s*renew_conf' | sed 's/^#\s*renew_conf\s\+//' > "$TMP_CONFIG_FILE"
 
         domain_lines=()
 
         while read line; do
             domain_lines+=($line)
-        done < <(/usr/bin/cat "$TMP_CONFIG_FILE" | /usr/bin/grep '^domain\s\+' | /usr/bin/sed 's/^domain\s\+//')
+        done < <(cat "$TMP_CONFIG_FILE" | grep '^domain\s\+' | sed 's/^domain\s\+//')
 
         domains=(${domain_lines[@]})
         main=${domains[0]}
         alts=(${domains[@]:1})
 
-        email="$(/usr/bin/cat "$TMP_CONFIG_FILE" | /usr/bin/grep '^email\s\+' | /usr/bin/head -n 1 | /usr/bin/sed 's/^email\s\+//' | /usr/bin/tr -d '\n')"
+        email="$(cat "$TMP_CONFIG_FILE" | grep '^email\s\+' | head -n 1 | sed 's/^email\s\+//' | tr -d '\n')"
 
-        if /usr/bin/test -z "$email" -a -n "$DEFAULT_EMAIL"; then
+        if [ -z "$email" -a -n "$DEFAULT_EMAIL" ]; then
             email="$DEFAULT_EMAIL"
         fi
 
         TMP_POST_RENEW_SCRIPT="$TMP/$vhost.post_renew"
-        /usr/bin/cat "$TMP_CONFIG_FILE" | /usr/bin/grep '^post_renew\s\+' | /usr/bin/sed 's/^post_renew\s\+//' > "$TMP_POST_RENEW_SCRIPT"
+        cat "$TMP_CONFIG_FILE" | grep '^post_renew\s\+' | sed 's/^post_renew\s\+//' > "$TMP_POST_RENEW_SCRIPT"
 
         ENABLED=
 
-        if /usr/bin/test -h "$ENABLED_FILE"; then
+        if [ -h "$ENABLED_FILE" ]; then
             ENABLED=1
 
-            if /usr/bin/test "$(/usr/bin/readlink "$ENABLED_FILE")" != "$AVAILABLE_FILE"; then
-                if /usr/bin/test "$VERBOSE" -ge 3; then
-                    /usr/bin/echo "        invalid"
-                    /usr/bin/echo
+            if [ "$(readlink "$ENABLED_FILE")" != "$AVAILABLE_FILE" ]; then
+                if [ "$VERBOSE" -ge 3 ]; then
+                    echo "        invalid"
+                    echo
                 fi
 
-                /usr/bin/echo "        Error: $vhost: not linked as expected, skipping" 1>&2
+                echo "        Error: $vhost: not linked as expected, skipping" 1>&2
 
                 continue
             fi
         fi
 
-        if /usr/bin/test -z "$main"; then
-            if /usr/bin/test "$VERBOSE" -ge 3; then
-                /usr/bin/echo "        invalid"
-                /usr/bin/echo
+        if [ -z "$main" ]; then
+            if [ "$VERBOSE" -ge 3 ]; then
+                echo "        invalid"
+                echo
             fi
 
-            /usr/bin/echo "        Error: $vhost: no domain is configured, skipping" 1>&2
-            /usr/bin/echo "        Example config:" 1>&2
-            /usr/bin/echo "        # renew_conf domain www.example.com" 1>&2
+            echo "        Error: $vhost: no domain is configured, skipping" 1>&2
+            echo "        Example config:" 1>&2
+            echo "        # renew_conf domain www.example.com" 1>&2
 
             continue
         fi
 
-        if /usr/bin/test -z "$email"; then
-            if /usr/bin/test "$VERBOSE" -ge 3; then
-                /usr/bin/echo "        invalid"
-                /usr/bin/echo
+        if [ -z "$email" ]; then
+            if [ "$VERBOSE" -ge 3 ]; then
+                echo "        invalid"
+                echo
             fi
 
-            /usr/bin/echo "        Error: $vhost: no email address is configured, skipping" 1>&2
-            /usr/bin/echo "        Example config:" 1>&2
-            /usr/bin/echo "        # renew_conf email info@example.com" 1>&2
+            echo "        Error: $vhost: no email address is configured, skipping" 1>&2
+            echo "        Example config:" 1>&2
+            echo "        # renew_conf email info@example.com" 1>&2
 
             continue
         fi
 
-        if /usr/bin/test "$main$SUFFIX" != "$vhost"; then
-            if /usr/bin/test "$VERBOSE" -ge 3; then
-                /usr/bin/echo "        invalid"
-                /usr/bin/echo
+        if [ "$main$SUFFIX" != "$vhost" ]; then
+            if [ "$VERBOSE" -ge 3 ]; then
+                echo "        invalid"
+                echo
             fi
 
-            /usr/bin/echo "        Error: $vhost is not named in accordance with its first configured domain [$main$SUFFIX], skipping" 1>&2
+            echo "        Error: $vhost is not named in accordance with its first configured domain [$main$SUFFIX], skipping" 1>&2
 
             continue
         fi
 
-        if /usr/bin/test ! -d "$CERTBOT_WEB_ROOT"; then
-            /usr/bin/echo "        Error: certbot web root does not exist ["$CERTBOT_WEB_ROOT"], skipping" 1>&2
+        if [ ! -d "$CERTBOT_WEB_ROOT" ]; then
+            echo "        Error: certbot web root does not exist ["$CERTBOT_WEB_ROOT"], skipping" 1>&2
 
             continue
         fi
 
-        if /usr/bin/test "$VERBOSE" -ge 3; then
-            /usr/bin/echo "        valid"
-            /usr/bin/echo
+        if [ "$VERBOSE" -ge 3 ]; then
+            echo "        valid"
+            echo
         fi
 
-        /usr/bin/test -n "$FORCE" || ! /usr/bin/openssl x509 -checkend "$PERIOD" -noout -in /etc/letsencrypt/live/$main/cert.pem &>/dev/null
+        test -n "$FORCE" || ! openssl x509 -checkend "$PERIOD" -noout -in /etc/letsencrypt/live/$main/cert.pem &>/dev/null
         PROCESS=$?
 
-        if /usr/bin/test "$VERBOSE" -ge 3 -o "$PROCESS" -eq "0" -a "$VERBOSE" -ge 1; then
-            /usr/bin/echo "    Virtualhost $vhost"
+        if [ "$VERBOSE" -ge 3 -o "$PROCESS" -eq "0" -a "$VERBOSE" -ge 1 ]; then
+            echo "    Virtualhost $vhost"
         fi
 
-        if /usr/bin/test "$VERBOSE" -ge 3 -o "$PROCESS" -eq "0" -a "$VERBOSE" -ge 2; then
-            /usr/bin/echo "        Raw config:"
-            /usr/bin/cat "$TMP_CONFIG_FILE" | /usr/bin/sed 's/^/            /'
-            /usr/bin/echo
-            /usr/bin/echo "        Resolved config:"
-            /usr/bin/echo "            domains:    $(for _v in "${domains[@]}"; do /usr/bin/echo -n "[$_v] "; done)"
-            /usr/bin/echo "            email:      [$email]"
-            /usr/bin/echo -n "            post_renew: "
-            /usr/bin/test -s "$TMP_POST_RENEW_SCRIPT" && /usr/bin/head -n 1 "$TMP_POST_RENEW_SCRIPT" || /usr/bin/echo
-            /usr/bin/cat "$TMP_POST_RENEW_SCRIPT" | /usr/bin/tail -n +2 | /usr/bin/sed 's/^/                        /'
-            /usr/bin/echo
+        if [ "$VERBOSE" -ge 3 -o "$PROCESS" -eq "0" -a "$VERBOSE" -ge 2 ]; then
+            echo "        Raw config:"
+            cat "$TMP_CONFIG_FILE" | sed 's/^/            /'
+            echo
+            echo "        Resolved config:"
+            echo "            domains:    $(for _v in "${domains[@]}"; do echo -n "[$_v] "; done)"
+            echo "            email:      [$email]"
+            echo -n "            post_renew: "
+            test -s "$TMP_POST_RENEW_SCRIPT" && head -n 1 "$TMP_POST_RENEW_SCRIPT" || echo
+            cat "$TMP_POST_RENEW_SCRIPT" | tail -n +2 | sed 's/^/                        /'
+            echo
         fi
 
-        if /usr/bin/test "$PROCESS" -eq 0; then
-            if /usr/bin/test "$VERBOSE" -ge 1; then
-                if /usr/bin/test -z "$DRYRUN"; then
-                    /usr/bin/echo "        Will renew certificate"
+        if [ "$PROCESS" -eq 0 ]; then
+            if [ "$VERBOSE" -ge 1 ]; then
+                if [ -z "$DRYRUN" ]; then
+                    echo "        Will renew certificate"
                 else
-                    /usr/bin/echo "        (dryrun) Would renew certificate"
+                    echo "        (dryrun) Would renew certificate"
                 fi
 
-                /usr/bin/echo
+                echo
             fi
 
-            /usr/bin/rm -f "$ENABLED_FILE"
+            rm -f "$ENABLED_FILE"
 
             (
-                if /usr/bin/test "$MODE" == "apache2"; then
-                    /usr/bin/echo "<VirtualHost *:80>
+                if [ "$MODE" == "apache2" ]; then
+                    echo "<VirtualHost *:80>
     ServerName $main
     ServerAlias ${alts[@]}
     DocumentRoot ${VHOST_WEB_ROOT}
@@ -372,7 +372,7 @@ while read GROUP_DIR; do
 </VirtualHost>
 "
                 else # nginx mode
-                    /usr/bin/echo "server {
+                    echo "server {
     listen 80;
     listen [::]:80;
 
@@ -388,82 +388,82 @@ while read GROUP_DIR; do
                 fi
             ) > "$ENABLED_FILE"
 
-            if /usr/bin/test "$VERBOSE" -ge 2; then
-                /usr/bin/echo "        Temporary vhost in place:"
-                /usr/bin/cat "$ENABLED_FILE" | /usr/bin/sed 's/^/            /'
-                /usr/bin/echo
+            if [ "$VERBOSE" -ge 2 ]; then
+                echo "        Temporary vhost in place:"
+                cat "$ENABLED_FILE" | sed 's/^/            /'
+                echo
             fi
 
-            RENEW_COMMAND="/snap/bin/certbot certonly$EXPAND$CERTBOT_DRYRUN --non-interactive --webroot --agree-tos --email '$email'$(for d in "${domains[@]}"; do /usr/bin/echo -n " -d $d"; done) -w '$CERTBOT_WEB_ROOT'"
+            RENEW_COMMAND="certbot certonly$EXPAND$CERTBOT_DRYRUN --non-interactive --webroot --agree-tos --email '$email'$(for d in "${domains[@]}"; do echo -n " -d $d"; done) -w '$CERTBOT_WEB_ROOT'"
 
-            if /usr/bin/test -z "$DRYRUN"; then
-                if /usr/bin/test "$VERBOSE" -ge 1; then
-                    /usr/bin/echo "        Executing: $RESTART_COMMAND"
-                    /usr/bin/echo
+            if [ -z "$DRYRUN" ]; then
+                if [ "$VERBOSE" -ge 1 ]; then
+                    echo "        Executing: $RESTART_COMMAND"
+                    echo
                 fi
 
                 eval $RESTART_COMMAND
 
-                /usr/bin/sleep 3
+                sleep 3
 
-                if /usr/bin/test "$VERBOSE" -ge 1; then
-                    /usr/bin/echo "        Executing: $RENEW_COMMAND"
-                    /usr/bin/echo
+                if [ "$VERBOSE" -ge 1 ]; then
+                    echo "        Executing: $RENEW_COMMAND"
+                    echo
                 fi
 
                 eval $RENEW_COMMAND
-            elif /usr/bin/test "$VERBOSE" -ge 1; then
-                /usr/bin/echo "        (dryrun) Would exec: $RESTART_COMMAND"
-                /usr/bin/echo
-                /usr/bin/echo "        (dryrun) Would exec: $RENEW_COMMAND"
-                /usr/bin/echo
+            elif [ "$VERBOSE" -ge 1 ]; then
+                echo "        (dryrun) Would exec: $RESTART_COMMAND"
+                echo
+                echo "        (dryrun) Would exec: $RENEW_COMMAND"
+                echo
             fi
 
-            /usr/bin/rm "$ENABLED_FILE"
+            rm "$ENABLED_FILE"
 
-            if /usr/bin/test -n "$ENABLED"; then
-                (cd "$ENABLED_DIR" && /usr/bin/ln -s "$AVAILABLE_FILE" "$ENABLED_FILE")
+            if [ -n "$ENABLED" ]; then
+                (cd "$ENABLED_DIR" && ln -s "$AVAILABLE_FILE" "$ENABLED_FILE")
 
-                if /usr/bin/test "$VERBOSE" -ge 2; then
-                    /usr/bin/echo "        Original vhost restored"
-                    /usr/bin/echo
+                if [ "$VERBOSE" -ge 2 ]; then
+                    echo "        Original vhost restored"
+                    echo
                 fi
             fi
 
-            if /usr/bin/test -z "$DRYRUN"; then
-                if /usr/bin/test "$VERBOSE" -ge 1; then
-                    /usr/bin/echo "        Executing: $RESTART_COMMAND"
-                    /usr/bin/echo
+            if [ -z "$DRYRUN" ]; then
+                if [ "$VERBOSE" -ge 1 ]; then
+                    echo "        Executing: $RESTART_COMMAND"
+                    echo
                 fi
 
                 eval $RESTART_COMMAND
 
-                /usr/bin/sleep 3
-            elif /usr/bin/test "$VERBOSE" -ge 1; then
-                /usr/bin/echo "        (dryrun) Would exec: $RESTART_COMMAND"
-                /usr/bin/echo
+                sleep 3
+            elif [ "$VERBOSE" -ge 1 ]; then
+                echo "        (dryrun) Would exec: $RESTART_COMMAND"
+                echo
             fi
 
-            if /usr/bin/test -s "$TMP_POST_RENEW_SCRIPT"; then
-                if /usr/bin/test -z "$DRYRUN"; then
-                    if /usr/bin/test "$VERBOSE" -ge 1; then
-                        /usr/bin/echo "        Running post_renew"
+            if [ -s "$TMP_POST_RENEW_SCRIPT" ]; then
+                if [ -z "$DRYRUN" ]; then
+                    if [ "$VERBOSE" -ge 1 ]; then
+                        echo "        Running post_renew"
                     fi
 
                     /bin/bash "$TMP_POST_RENEW_SCRIPT"
-                elif /usr/bin/test "$VERBOSE" -ge 1; then
-                    /usr/bin/echo "        (dryrun) Would run post_renew"
+                elif [ "$VERBOSE" -ge 1 ]; then
+                    echo "        (dryrun) Would run post_renew"
                 fi
 
-                /usr/bin/echo
+                echo
             fi
-        elif /usr/bin/test "$VERBOSE" -ge 3; then
-            /usr/bin/echo "        Certificate not due for renewal, skipping."
-            /usr/bin/echo
+        elif [ "$VERBOSE" -ge 3 ]; then
+            echo "        Certificate not due for renewal, skipping."
+            echo
         fi
     done < <(eval $LS_COMMAND)
 
-    if /usr/bin/test "$VERBOSE" -ge 2; then
-        /usr/bin/echo
+    if [ "$VERBOSE" -ge 2 ]; then
+        echo
     fi
 done < <(eval $GROUPS_COMMAND)
